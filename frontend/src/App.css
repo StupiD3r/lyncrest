@@ -1,0 +1,357 @@
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at top left, #1e293b, #020617);
+  color: #e5e7eb;
+  padding: 2rem;
+  box-sizing: border-box;
+}
+
+.auth-card {
+  background: rgba(15, 23, 42, 0.95);
+  border-radius: 16px;
+  padding: 2rem 2.5rem;
+  max-width: 420px;
+  width: 100%;
+  box-shadow: 0 24px 80px rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+.auth-card h1 {
+  margin-bottom: 1.5rem;
+  font-size: 1.7rem;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.form label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.9rem;
+  text-align: left;
+  gap: 0.25rem;
+}
+
+input,
+select,
+textarea {
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.6);
+  padding: 0.5rem 0.75rem;
+  background: rgba(15, 23, 42, 0.8);
+  color: #e5e7eb;
+  font-size: 0.9rem;
+}
+
+textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+button {
+  border-radius: 999px;
+  border: none;
+  padding: 0.55rem 1.2rem;
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  color: #ecfdf5;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+  box-shadow: 0 14px 40px rgba(22, 163, 74, 0.5);
+}
+
+button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+  box-shadow: none;
+}
+
+button.secondary {
+  background: transparent;
+  border: 1px solid rgba(148, 163, 184, 0.7);
+  color: #e5e7eb;
+  box-shadow: none;
+}
+
+button.success {
+  background: linear-gradient(135deg, #22c55e, #15803d);
+}
+
+button.danger {
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
+}
+
+.hint {
+  font-size: 0.8rem;
+  color: #9ca3af;
+  margin-top: 0.25rem;
+}
+
+.error {
+  background: rgba(239, 68, 68, 0.1);
+  border-radius: 10px;
+  padding: 0.5rem 0.75rem;
+  color: #fecaca;
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  font-size: 0.8rem;
+}
+
+.page {
+  min-height: 100vh;
+  background: radial-gradient(circle at top left, #1e293b, #020617);
+  color: #e5e7eb;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 1.75rem;
+  border-bottom: 1px solid rgba(31, 41, 55, 0.9);
+  background: rgba(15, 23, 42, 0.95);
+  backdrop-filter: blur(18px);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.app-title {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.user-pill {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(30, 64, 175, 0.4);
+  border: 1px solid rgba(129, 140, 248, 0.6);
+  font-size: 0.8rem;
+  margin-right: 0.75rem;
+}
+
+.content {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.75rem 1.5rem 3rem;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+}
+
+.card {
+  background: rgba(15, 23, 42, 0.96);
+  border-radius: 16px;
+  padding: 1.4rem 1.6rem;
+  border: 1px solid rgba(31, 41, 55, 0.9);
+  box-shadow: 0 24px 80px rgba(15, 23, 42, 0.9);
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+  border-radius: 14px;
+  border: 1px solid rgba(31, 41, 55, 0.9);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+thead {
+  background: rgba(15, 23, 42, 0.98);
+}
+
+th,
+td {
+  padding: 0.6rem 0.9rem;
+  text-align: left;
+  border-bottom: 1px solid rgba(31, 41, 55, 0.9);
+}
+
+tbody tr:hover {
+  background: rgba(31, 41, 55, 0.7);
+}
+
+.status-pill {
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.status-pending {
+  background: rgba(234, 179, 8, 0.18);
+  color: #facc15;
+}
+
+.status-approved {
+  background: rgba(22, 163, 74, 0.22);
+  color: #4ade80;
+}
+
+.status-rejected {
+  background: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 40;
+}
+
+.modal {
+  background: rgba(15, 23, 42, 0.98);
+  padding: 1.5rem 1.75rem;
+  border-radius: 16px;
+  max-width: 480px;
+  width: 100%;
+  border: 1px solid rgba(31, 41, 55, 0.9);
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.button-group {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.6);
+  z-index: 40;
+}
+
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: 340px;
+  max-width: 100%;
+  background: rgba(15, 23, 42, 0.98);
+  border-left: 1px solid rgba(31, 41, 55, 0.9);
+  box-shadow: -24px 0 80px rgba(15, 23, 42, 0.9);
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  z-index: 50;
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.drawer-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.drawer-tab {
+  border-radius: 999px;
+  padding: 0.25rem 0.8rem;
+  background: transparent;
+  box-shadow: none;
+  border: 1px solid transparent;
+  color: #9ca3af;
+  font-size: 0.8rem;
+}
+
+.drawer-tab.active {
+  background: linear-gradient(135deg, #6366f1, #22c55e);
+  color: #f9fafb;
+  border-color: transparent;
+}
+
+.drawer-section {
+  font-size: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.tabs {
+  display: inline-flex;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.95);
+  padding: 0.2rem;
+  border: 1px solid rgba(31, 41, 55, 0.9);
+  margin-bottom: 1rem;
+}
+
+.tab {
+  border-radius: 999px;
+  padding: 0.35rem 0.9rem;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  color: #9ca3af;
+}
+
+.tab.active {
+  background: linear-gradient(135deg, #6366f1, #22c55e);
+  color: #f9fafb;
+}
+
+.inline-form {
+  flex-direction: row;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 768px) {
+  .content {
+    padding-inline: 1rem;
+  }
+
+  .topbar {
+    padding-inline: 1rem;
+  }
+}

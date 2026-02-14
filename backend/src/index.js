@@ -9,9 +9,20 @@ const app = express();
 const PORT = process.env.PORT || 4000;
 const JWT_SECRET = process.env.JWT_SECRET || 'super-secret-key-change-me';
 
-// Middleware
-const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
-app.use(cors({ origin: FRONTEND_URL, credentials: true }));
+// Middleware – allow same-network access (e.g. mobile on WiFi)
+const FRONTEND_URL = process.env.FRONTEND_URL;
+const corsOptions = {
+  origin: function (origin, callback) {
+    if (!origin) return callback(null, true);
+    if (origin.includes('localhost') || origin.includes('127.0.0.1')) return callback(null, true);
+    const localNetwork = /^https?:\/\/(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.)/;
+    if (localNetwork.test(origin)) return callback(null, true);
+    if (FRONTEND_URL && origin === FRONTEND_URL) return callback(null, true);
+    return callback(null, true);
+  },
+  credentials: true
+};
+app.use(cors(corsOptions));
 app.use(express.json());
 
 // SQLite setup
@@ -850,7 +861,7 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
-app.listen(PORT, () => {
-  console.log(`Backend API listening on http://localhost:${PORT}`);
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Backend API listening on http://localhost:${PORT} (and on your network IP for mobile access)`);
 });
 

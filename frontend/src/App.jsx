@@ -3,7 +3,11 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'r
 import axios from 'axios';
 import './App.css';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:4000/api';
+// Use env in production; on same network (e.g. mobile) use current host so API calls hit the PC
+const API_BASE = import.meta.env.VITE_API_URL ||
+  (typeof window !== 'undefined'
+    ? `${window.location.protocol}//${window.location.hostname}:4000/api`
+    : 'http://localhost:4000/api');
 
 // Simple auth context
 const AuthContext = createContext(null);
@@ -55,16 +59,8 @@ function LoginPage() {
   const [serverUp, setServerUp] = useState(true);
   const [checking, setChecking] = useState(true);
   const api = axios.create({ baseURL: API_BASE });
-  const { login, user } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    if (user?.user?.role === 'admin') {
-      navigate('/admin');
-    } else if (user?.user?.role === 'employee') {
-      navigate('/employee');
-    }
-  }, [user, navigate]);
 
   // Check if backend server is running before allowing login
   useEffect(() => {

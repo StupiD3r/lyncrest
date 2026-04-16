@@ -552,7 +552,7 @@ function EmployeeDashboard() {
           <>
             <div className="section-header">
               <h2>Your Budget Proposals</h2>
-              <div>
+              <div className="button-group">
                 <button onClick={() => setFormOpen(true)}>New Proposal</button>
                 <button onClick={() => setRemittanceFormOpen(true)}>Add Remittance</button>
               </div>

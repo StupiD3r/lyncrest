@@ -404,6 +404,16 @@ function EmployeeDashboard() {
     applicant_status: 'New applicant',
   });
   const [saleError, setSaleError] = useState('');
+  const [remittances, setRemittances] = useState([]);
+  const [remittancesLoading, setRemittancesLoading] = useState(false);
+  const [remittanceFormOpen, setRemittanceFormOpen] = useState(false);
+  const [remittanceForm, setRemittanceForm] = useState({
+    collection: '',
+    amount: '',
+    date: '',
+    receipt_no: '',
+  });
+  const [remittanceError, setRemittanceError] = useState('');
 
   const loadProposals = async () => {
     setLoading(true);
@@ -429,12 +439,38 @@ function EmployeeDashboard() {
     }
   };
 
+  const loadRemittances = async () => {
+    setRemittancesLoading(true);
+    try {
+      const res = await api.get('/remittances');
+      setRemittances(res.data);
+    } catch (err) {
+      setError('Failed to load remittances');
+    } finally {
+      setRemittancesLoading(false);
+    }
+  };
+
+  const handleCreateRemittance = async (e) => {
+    e.preventDefault();
+    setRemittanceError('');
+    try {
+      await api.post('/remittances', remittanceForm);
+      setRemittanceFormOpen(false);
+      setRemittanceForm({ collection: '', amount: '', date: '', receipt_no: '' });
+      loadRemittances();
+    } catch (err) {
+      setRemittanceError(err.response?.data?.message || 'Failed to create remittance');
+    }
+  };
+
   useEffect(() => {
     loadProposals();
   }, []);
 
   useEffect(() => {
     if (empTab === 'lots') loadLots();
+    if (empTab === 'remittances') loadRemittances();
   }, [empTab]);
 
   const handleCreate = async (e) => {
@@ -499,6 +535,12 @@ function EmployeeDashboard() {
             Your Budget Proposals
           </button>
           <button
+            className={empTab === 'remittances' ? 'tab active' : 'tab'}
+            onClick={() => setEmpTab('remittances')}
+          >
+            Remittance Collection Records
+          </button>
+          <button
             className={empTab === 'lots' ? 'tab active' : 'tab'}
             onClick={() => setEmpTab('lots')}
           >
@@ -510,7 +552,10 @@ function EmployeeDashboard() {
           <>
             <div className="section-header">
               <h2>Your Budget Proposals</h2>
-              <button onClick={() => setFormOpen(true)}>New Proposal</button>
+              <div>
+                <button onClick={() => setFormOpen(true)}>New Proposal</button>
+                <button onClick={() => setRemittanceFormOpen(true)}>Add Remittance</button>
+              </div>
             </div>
             {error && <div className="error">{error}</div>}
             {loading ? (
@@ -605,6 +650,104 @@ function EmployeeDashboard() {
                     </div>
                   </form>
                 </div>
+              </div>
+            )}
+
+            {remittanceFormOpen && (
+              <div className="modal-backdrop" onClick={() => setRemittanceFormOpen(false)}>
+                <div className="modal" onClick={(e) => e.stopPropagation()}>
+                  <h3>Add Remittance</h3>
+                  <form className="form" onSubmit={handleCreateRemittance}>
+                    <label>
+                      Collection
+                      <input
+                        type="text"
+                        value={remittanceForm.collection}
+                        onChange={(e) => setRemittanceForm({ ...remittanceForm, collection: e.target.value })}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Amount (Philippine Peso)
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={remittanceForm.amount}
+                        onChange={(e) => setRemittanceForm({ ...remittanceForm, amount: e.target.value })}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Date
+                      <input
+                        type="date"
+                        value={remittanceForm.date}
+                        onChange={(e) => setRemittanceForm({ ...remittanceForm, date: e.target.value })}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Receipt #
+                      <input
+                        type="text"
+                        value={remittanceForm.receipt_no}
+                        onChange={(e) => setRemittanceForm({ ...remittanceForm, receipt_no: e.target.value })}
+                        required
+                      />
+                    </label>
+                    {remittanceError && <div className="error">{remittanceError}</div>}
+                    <div className="modal-actions">
+                      <button type="button" className="secondary" onClick={() => setRemittanceFormOpen(false)}>
+                        Cancel
+                      </button>
+                      <button type="submit">Submit</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {empTab === 'remittances' && (
+          <>
+            <div className="section-header">
+              <h2>Remittance Collection Records</h2>
+              <button onClick={() => setRemittanceFormOpen(true)}>Add Remittance</button>
+            </div>
+            {error && <div className="error">{error}</div>}
+            {remittancesLoading ? (
+              <p>Loading...</p>
+            ) : (
+              <div className="table-wrapper">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Collection</th>
+                      <th>Amount</th>
+                      <th>Date</th>
+                      <th>Receipt #</th>
+                      <th>Created</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {remittances.map((r) => (
+                      <tr key={r.id}>
+                        <td>{r.collection}</td>
+                        <td>₱{r.amount.toFixed(2)}</td>
+                        <td>{r.date ? new Date(r.date).toLocaleDateString() : '-'}</td>
+                        <td>{r.receipt_no}</td>
+                        <td>{r.created_at ? new Date(r.created_at).toLocaleDateString() : '-'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {remittances.length === 0 && (
+                  <div className="empty-state">
+                    <p>No remittance records found. Click "Add Remittance" to create your first record.</p>
+                  </div>
+                )}
               </div>
             )}
           </>

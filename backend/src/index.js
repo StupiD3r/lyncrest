@@ -119,6 +119,19 @@ db.serialize(() => {
     )
   `);
 
+  db.run(`
+    CREATE TABLE IF NOT EXISTS remittances (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      employee_id INTEGER NOT NULL,
+      collection TEXT NOT NULL,
+      amount REAL NOT NULL,
+      date TEXT NOT NULL,
+      receipt_no TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY(employee_id) REFERENCES users(id)
+    )
+  `);
+
   // Seed default admin if none exists
   db.get(`SELECT COUNT(*) as count FROM users WHERE role = 'admin' AND is_deleted = 0`, (err, row) => {
     if (err) {
@@ -1080,6 +1093,47 @@ app.delete('/api/lots/:id', authMiddleware, requireAdmin, (req, res) => {
       res.json({ message: 'Lot deleted' });
     });
   });
+});
+
+// Employee: create remittance
+app.post('/api/remittances', authMiddleware, (req, res) => {
+  if (req.user.role !== 'employee') {
+    return res.status(403).json({ message: 'Only employees can create remittances' });
+  }
+  const { collection, amount, date, receipt_no } = req.body;
+  if (!collection || !amount || !date || !receipt_no) {
+    return res.status(400).json({ message: 'Collection, amount, date and receipt number are required' });
+  }
+  const now = new Date().toISOString();
+  db.run(
+    `INSERT INTO remittances (employee_id, collection, amount, date, receipt_no, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+    [req.user.id, collection, parseFloat(amount), date, receipt_no, now],
+    function (err) {
+      if (err) {
+        console.error(err);
+        return res.status(500).json({ message: 'Database error' });
+      }
+      res.json({ id: this.lastID, message: 'Remittance created successfully' });
+    }
+  );
+});
+
+// Employee: get their remittances
+app.get('/api/remittances', authMiddleware, (req, res) => {
+  if (req.user.role !== 'employee') {
+    return res.status(403).json({ message: 'Only employees can view remittances' });
+  }
+  db.all(
+    `SELECT * FROM remittances WHERE employee_id = ? ORDER BY created_at DESC`,
+    [req.user.id],
+    (err, rows) => {
+      if (err) {
+        console.error(err);
+        return res.status(500).json({ message: 'Database error' });
+      }
+      res.json(rows);
+    }
+  );
 });
 
 app.get('/api/health', (req, res) => {

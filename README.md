@@ -1,6 +1,6 @@
-# Finance Management System
+# Lyncrest
 
-Full-stack financial management system with React frontend and Express backend.
+Lyncrest is a full-stack finance and realty management app (budgets, remittances, lot sales) with a React frontend and Express backend.
 
 ## Features
 

@@ -1,10 +1,10 @@
 #!/bin/bash
 
-# Finance Management System - One-Click Launcher
+# Lyncrest - One-Click Launcher
 # Mac/Linux version
 
 echo "========================================"
-echo "  Finance Management System Launcher"
+echo "  Lyncrest Launcher"
 echo "========================================"
 echo ""
 

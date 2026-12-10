@@ -1,9 +1,9 @@
 @echo off
-title Finance Management System - Starting...
+title Lyncrest - Starting...
 color 0A
 
 echo ========================================
-echo   Finance Management System Launcher
+echo   Lyncrest Launcher
 echo ========================================
 echo.
 

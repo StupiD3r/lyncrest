@@ -7,23 +7,35 @@ const jwt = require('jsonwebtoken');
 
 const app = express();
 const PORT = process.env.PORT || 4000;
-const JWT_SECRET = process.env.JWT_SECRET || 'super-secret-key-change-me';
+const DEV_JWT_SECRET = 'super-secret-key-change-me';
+const JWT_SECRET = process.env.JWT_SECRET || DEV_JWT_SECRET;
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET === DEV_JWT_SECRET) {
+  if (process.env.NODE_ENV === 'production') {
+    console.error('FATAL: JWT_SECRET must be set to a strong random value in production.');
+    process.exit(1);
+  }
+  console.warn('WARNING: Using the default development JWT secret. Set JWT_SECRET before deploying.');
+}
 
 // Middleware – allow same-network access (e.g. mobile on WiFi)
 const FRONTEND_URL = process.env.FRONTEND_URL;
 const corsOptions = {
   origin: function (origin, callback) {
     if (!origin) return callback(null, true);
-    if (origin.includes('localhost') || origin.includes('127.0.0.1')) return callback(null, true);
+    if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return callback(null, true);
     const localNetwork = /^https?:\/\/(192\.168\.|10\.|172\.(1[6-9]|2[0-9]|3[01])\.)/;
     if (localNetwork.test(origin)) return callback(null, true);
     if (FRONTEND_URL && origin === FRONTEND_URL) return callback(null, true);
-    return callback(null, true);
+    // Unknown origin: send no CORS headers, so the browser blocks the request
+    return callback(null, false);
   },
   credentials: true
 };
 app.use(cors(corsOptions));
-app.use(express.json());
+// Profile pictures arrive as base64 data URLs, so that one route gets a larger body limit
+const jsonDefault = express.json();
+const jsonAvatar = express.json({ limit: '1mb' });
+app.use((req, res, next) => (req.path === '/api/me/avatar' ? jsonAvatar : jsonDefault)(req, res, next));
 
 // SQLite setup
 const dbPath = path.join(__dirname, '..', 'database.sqlite');
@@ -177,6 +189,11 @@ db.serialize(() => {
         if (e) console.error('Error adding is_deleted column to users:', e);
       });
     }
+    if (!cols.includes('avatar')) {
+      db.run(`ALTER TABLE users ADD COLUMN avatar TEXT`, (e) => {
+        if (e) console.error('Error adding avatar column to users:', e);
+      });
+    }
   });
 
   db.all(`PRAGMA table_info(proposals)`, (err, rows) => {
@@ -224,13 +241,30 @@ function authMiddleware(req, res, next) {
     return res.status(401).json({ message: 'Invalid Authorization header' });
   }
 
+  let payload;
   try {
-    const payload = jwt.verify(token, JWT_SECRET);
-    req.user = payload;
-    next();
+    payload = jwt.verify(token, JWT_SECRET);
   } catch (e) {
     return res.status(401).json({ message: 'Invalid or expired token' });
   }
+
+  // Re-load the user so deleted accounts lose access immediately and
+  // role/designation changes take effect without waiting for a new token.
+  db.get(
+    `SELECT id, username, role, full_name, designation FROM users WHERE id = ? AND is_deleted = 0`,
+    [payload.id],
+    (err, user) => {
+      if (err) {
+        console.error(err);
+        return res.status(500).json({ message: 'Database error' });
+      }
+      if (!user) {
+        return res.status(401).json({ message: 'Account no longer exists' });
+      }
+      req.user = user;
+      next();
+    }
+  );
 }
 
 function requireAdmin(req, res, next) {
@@ -268,6 +302,7 @@ app.post('/api/auth/login', (req, res) => {
         role: user.role,
         full_name: user.full_name,
         designation: user.designation,
+        avatar: user.avatar || null,
       },
     });
   });
@@ -388,10 +423,12 @@ app.patch('/api/proposals/:id/status', authMiddleware, requireAdmin, (req, res) 
   const id = req.params.id;
   const now = new Date().toISOString();
 
+  // Only PENDING proposals can be decided; this prevents duplicate BUDGET
+  // transactions from repeated approvals and flipping a decided proposal.
   db.run(
     `UPDATE proposals
      SET status = ?, updated_at = ?, decided_at = ?, decided_by = ?
-     WHERE id = ?`,
+     WHERE id = ? AND status = 'PENDING'`,
     [finalStatus, now, now, req.user.id, id],
     function (err) {
       if (err) {
@@ -399,7 +436,18 @@ app.patch('/api/proposals/:id/status', authMiddleware, requireAdmin, (req, res) 
         return res.status(500).json({ message: 'Database error' });
       }
       if (this.changes === 0) {
-        return res.status(404).json({ message: 'Proposal not found' });
+        return db.get(`SELECT status FROM proposals WHERE id = ?`, [id], (checkErr, existing) => {
+          if (checkErr) {
+            console.error(checkErr);
+            return res.status(500).json({ message: 'Database error' });
+          }
+          if (!existing) {
+            return res.status(404).json({ message: 'Proposal not found' });
+          }
+          return res
+            .status(409)
+            .json({ message: `Proposal has already been ${existing.status.toLowerCase()}` });
+        });
       }
 
       // Automatically create a BUDGET transaction when approved
@@ -470,7 +518,7 @@ app.post('/api/transactions', authMiddleware, requireAdmin, (req, res) => {
 });
 
 // Get transactions with optional monthly filter (proposed_by = employee on proposal, approved_by = admin who created tx)
-app.get('/api/transactions', authMiddleware, (req, res) => {
+app.get('/api/transactions', authMiddleware, requireAdmin, (req, res) => {
   const { month, year } = req.query;
 
   let baseQuery = `SELECT t.*, p.title as proposal_title,
@@ -573,7 +621,7 @@ app.get('/api/admin/summary', authMiddleware, requireAdmin, (req, res) => {
 // Admin: list all user accounts (limited fields)
 app.get('/api/admin/users', authMiddleware, requireAdmin, (req, res) => {
   db.all(
-    `SELECT id, username, full_name, designation, role, created_at
+    `SELECT id, username, full_name, designation, role, avatar, created_at
      FROM users
      WHERE is_deleted = 0
      ORDER BY created_at DESC`,
@@ -650,7 +698,7 @@ app.patch('/api/admin/users/:id', authMiddleware, requireAdmin, (req, res) => {
       }
 
       db.get(
-        `SELECT id, username, full_name, designation, role, created_at FROM users WHERE id = ?`,
+        `SELECT id, username, full_name, designation, role, avatar, created_at FROM users WHERE id = ?`,
         [id],
         (getErr, user) => {
           if (getErr) {
@@ -1134,6 +1182,62 @@ app.get('/api/remittances', authMiddleware, (req, res) => {
       res.json(rows);
     }
   );
+});
+
+// ----- Own profile & profile picture -----
+const AVATAR_PATTERN = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/;
+const AVATAR_MAX_CHARS = 700 * 1024; // ~500 KB image; the app uploads ~256px pictures (~30 KB)
+
+app.get('/api/me', authMiddleware, (req, res) => {
+  db.get(
+    `SELECT id, username, role, full_name, designation, avatar FROM users WHERE id = ?`,
+    [req.user.id],
+    (err, user) => {
+      if (err) {
+        console.error(err);
+        return res.status(500).json({ message: 'Database error' });
+      }
+      res.json({ ...user, avatar: user.avatar || null });
+    }
+  );
+});
+
+app.put('/api/me/avatar', authMiddleware, (req, res) => {
+  const { avatar } = req.body || {};
+  if (typeof avatar !== 'string' || !AVATAR_PATTERN.test(avatar)) {
+    return res.status(400).json({ message: 'Picture must be a PNG, JPEG or WebP image' });
+  }
+  if (avatar.length > AVATAR_MAX_CHARS) {
+    return res.status(413).json({ message: 'Picture is too large' });
+  }
+  db.run(`UPDATE users SET avatar = ? WHERE id = ?`, [avatar, req.user.id], (err) => {
+    if (err) {
+      console.error(err);
+      return res.status(500).json({ message: 'Database error' });
+    }
+    res.json({ avatar });
+  });
+});
+
+app.delete('/api/me/avatar', authMiddleware, (req, res) => {
+  db.run(`UPDATE users SET avatar = NULL WHERE id = ?`, [req.user.id], (err) => {
+    if (err) {
+      console.error(err);
+      return res.status(500).json({ message: 'Database error' });
+    }
+    res.json({ avatar: null });
+  });
+});
+
+// Body too large / malformed JSON -> clean JSON error instead of an HTML page
+app.use((err, req, res, next) => {
+  if (err && err.type === 'entity.too.large') {
+    return res.status(413).json({ message: 'Request is too large' });
+  }
+  if (err && err.type === 'entity.parse.failed') {
+    return res.status(400).json({ message: 'Invalid JSON body' });
+  }
+  return next(err);
 });
 
 app.get('/api/health', (req, res) => {

@@ -1,8 +1,8 @@
-# Finance Management System - One-Click Launcher
+# Lyncrest - One-Click Launcher
 # PowerShell version
 
 Write-Host "========================================" -ForegroundColor Green
-Write-Host "  Finance Management System Launcher" -ForegroundColor Green
+Write-Host "  Lyncrest Launcher" -ForegroundColor Green
 Write-Host "========================================" -ForegroundColor Green
 Write-Host ""
 

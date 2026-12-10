@@ -2,12 +2,16 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 
-// Use env in production; on same network (e.g. mobile) use current host so API calls hit the PC
+// Where the API lives:
+// - VITE_API_URL if set (e.g. an API hosted elsewhere)
+// - production build (Vercel): same site, under /api
+// - local dev: the backend on port 4000 of the same host, so phones on
+//   the same Wi-Fi reach the PC too
 export const API_BASE =
   import.meta.env.VITE_API_URL ||
-  (typeof window !== 'undefined'
-    ? `${window.location.protocol}//${window.location.hostname}:4000/api`
-    : 'http://localhost:4000/api');
+  (import.meta.env.PROD
+    ? '/api'
+    : `${window.location.protocol}//${window.location.hostname}:4000/api`);
 
 // ----- Theme (light / dark) -----
 const ThemeContext = createContext(null);
